@@ -349,6 +349,9 @@ async def startup():
     from agent.rollout import log_agent_runtime_rollout_status
     log_agent_runtime_rollout_status()
 
+    from utils.mailer import log_email_provider
+    log_email_provider()
+
     from services.chat_service import ChatService
 
     await ChatService.ensure_schema()

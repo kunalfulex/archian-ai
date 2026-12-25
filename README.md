@@ -18,6 +18,7 @@ Open-source AI data migration platform — extract, map, and migrate across Sale
 | Redis | Job / status stores |
 | File uploads | **Local disk** (Docker volume `/data/uploads`) — no Archian S3 |
 | LLM | Your `OPENAI_API_KEY` (or other configured providers) |
+| Email | Postmark if `POSTMARK_API_TOKEN` is set, otherwise SMTP, otherwise community console logs |
 
 Optional: Salesforce / Google OAuth, self-hosted S3, pipeline learning (pgvector). See [backend/db/migrations/EDITION.md](backend/db/migrations/EDITION.md).
 
@@ -54,6 +55,8 @@ Billing / Stripe plans are **not** in this community tree. Hosted cloud uses a p
 cp .env.example .env
 # set OPENAI_API_KEY=... and keep ARCHIAN_EDITION=community
 # FILE_STORAGE=local is already the default for Compose
+# optional: POSTMARK_API_TOKEN=... or SMTP_HOST=... for login emails
+# if neither is set, community edition logs login codes to the backend console
 
 docker compose up --build
 ```
@@ -63,6 +66,8 @@ docker compose up --build
 
 File and SQL/CSV flows work without Salesforce or Google credentials. For OAuth setup, see `docs/` and `backend/.env.example`.
 
+Login uses a 6-digit email code. Set `POSTMARK_API_TOKEN` if you have a Postmark key; otherwise set `SMTP_HOST` (and `SMTP_SENDER`). If neither is set, community edition prints the code in the backend logs.
+
 ### Local (without Compose)
 
 ```bash
@@ -71,6 +76,7 @@ cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # fill DB_URL, REDIS_URL, JWT_SECRET, OPENAI_API_KEY
+# optional: POSTMARK_API_TOKEN or SMTP_HOST for login emails
 # FILE_STORAGE=local and LOCAL_UPLOAD_DIR=./data/uploads (default auto → local)
 uvicorn main:app --reload --port 8000
 
