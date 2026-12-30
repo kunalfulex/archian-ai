@@ -9,6 +9,7 @@ import string
 import httpx
 from db.connection import database  # uses your existing db instance
 from utils.email_utils import send_verification_email, send_forgot_password_email, send_welcome_email
+from utils.mailer import EmailDeliveryError
 from services.user_management_service import UserManagementService
 import jwt  # PyJWT — used only for exception types in this module
 import bcrypt
@@ -88,6 +89,11 @@ async def send_code(request: SendCodeRequest, http_request: Request):
 
     except HTTPException:
         raise
+    except EmailDeliveryError:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not send verification email. Check email configuration.",
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error sending code: {str(e)}")
 
@@ -935,6 +941,11 @@ async def forgot_password_send_code(request: ForgotPasswordSendCodeRequest):
         
     except HTTPException:
         raise
+    except EmailDeliveryError:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not send verification email. Check email configuration.",
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error sending code: {str(e)}")
 

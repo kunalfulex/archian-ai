@@ -3,15 +3,12 @@
 import os
 from typing import Optional
 
-import httpx
 from dotenv import load_dotenv
 
+from utils.mailer import send_email
 from utils.url_defaults import DEFAULT_FRONTEND_URL
 
 load_dotenv()
-
-POSTMARK_TOKEN = os.getenv("POSTMARK_API_TOKEN")
-SMTP_SENDER = os.getenv("SMTP_SENDER", "login@yourdomain.com")  # fallback
 
 
 def _support_email() -> str:
@@ -45,47 +42,21 @@ EMAIL_SIGNOFF_LINES = f"Thank you,\n{EMAIL_SIGNATURE}"
 EMAIL_SIGNOFF_HTML = f"<p class=\"team\">— {EMAIL_SIGNATURE}</p>"
 
 async def send_verification_email(to_email: str, code: str):
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "Your Archian AI Login Code",
-        "TextBody": f"Your Archian AI login code is: {code}",
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="Your Archian AI Login Code",
+        text=f"Your Archian AI login code is: {code}",
+    )
 
 
 
 async def send_forgot_password_email(to_email: str, reset_code: str):
     """Send password reset email to users"""
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "Reset Your Archian AI Password",
-        "TextBody": f"Your Archian AI password reset code is: {reset_code}",
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="Reset Your Archian AI Password",
+        text=f"Your Archian AI password reset code is: {reset_code}",
+    )
 
 
 
@@ -322,54 +293,26 @@ Happy building!
 {EMAIL_SIGNATURE}
     """
     
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "🎉 Welcome to Archian AI - Let's Get Started!",
-        "HtmlBody": html_body,
-        "TextBody": text_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="🎉 Welcome to Archian AI - Let's Get Started!",
+        text=text_body,
+        html=html_body,
+    )
 
 
 
 async def send_categorization_complete_email(to_email: str):
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "✅ Archian AI Successfully Connected to Your Salesforce Org",
-        "TextBody": (
+    await send_email(
+        to=to_email,
+        subject="✅ Archian AI Successfully Connected to Your Salesforce Org",
+        text=(
             "Hi there,\n\n"
             "Great news! Archian AI has successfully connected to your Salesforce org.\n"
             "You can now start migrating your data to Salesforce through Archian AI.\n\n"
             "Thank you for using Archian AI!"
         ),
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    )
 
 
 async def send_connector_agent_ready_email(
@@ -424,25 +367,12 @@ async def send_connector_agent_ready_email(
         f"<p>Log in to Archian AI and describe what you want to do — we'll take it from there.</p>"
         f"{EMAIL_SIGNOFF_HTML}"
     )
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": body,
-        "HtmlBody": html_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json",
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload,
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text=body,
+        html=html_body,
+    )
 
 
 async def send_database_sync_complete_email(to_email: str, connector_name: str, processed_tables: int, error: str = None):
@@ -481,24 +411,11 @@ async def send_database_sync_complete_email(to_email: str, connector_name: str, 
         Archian AI Team
         """
     
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            print(f"Failed to send database sync email: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text=body,
+    )
 
 
 async def send_spreadsheet_sync_complete_email(
@@ -565,24 +482,11 @@ async def send_spreadsheet_sync_complete_email(
         Archian AI Team
         """
     
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            print(f"Failed to send database sync email: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text=body,
+    )
 
 
 async def send_export_ready_email(to_email: str, download_url: str, start_date: str, end_date: str):
@@ -608,25 +512,12 @@ async def send_export_ready_email(to_email: str, download_url: str, start_date: 
     <p>If you did not request this export, you can ignore this email.</p>
     {EMAIL_SIGNOFF_HTML}
     """
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": text_body,
-        "HtmlBody": html_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            print(f"Failed to send export ready email: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text=text_body,
+        html=html_body,
+    )
 
 
 async def send_migration_export_ready_email(to_email: str, download_url: str, export_description: str):
@@ -651,25 +542,12 @@ If you did not request this export, you can ignore this email.
 <p>If you did not request this export, you can ignore this email.</p>
 {EMAIL_SIGNOFF_HTML}
 """
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": text_body,
-        "HtmlBody": html_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            print(f"Failed to send migration export ready email: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text=text_body,
+        html=html_body,
+    )
 
 
 async def send_migration_complete_email(
@@ -915,25 +793,11 @@ async def send_migration_complete_email(
     
     body_lines.extend(["", EMAIL_SIGNOFF_LINES])
     
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": subject,
-        "TextBody": "\n".join(body_lines),
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject=subject,
+        text="\n".join(body_lines),
+    )
 
 
 
@@ -1239,26 +1103,12 @@ Access your dashboard: {frontend_url}/dashboard
 The Archian AI Team
     """
     
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "Subscription Updated - Archian AI",
-        "HtmlBody": html_body,
-        "TextBody": text_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="Subscription Updated - Archian AI",
+        text=text_body,
+        html=html_body,
+    )
 
 
 async def send_payment_failed_email(
@@ -1296,25 +1146,12 @@ Update your payment method: {billing_url}
 {EMAIL_SIGNOFF_LINES}
 """
 
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "Action required: subscription payment failed - Archian AI",
-        "HtmlBody": html_body,
-        "TextBody": text_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json",
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload,
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="Action required: subscription payment failed - Archian AI",
+        text=text_body,
+        html=html_body,
+    )
 
 
 async def send_subscription_lapsed_email(
@@ -1360,25 +1197,12 @@ Resubscribe anytime: {frontend_url}/plans
 {EMAIL_SIGNOFF_LINES}
 """
 
-    payload = {
-        "From": SMTP_SENDER,
-        "To": to_email,
-        "Subject": "Your Archian AI subscription has ended",
-        "HtmlBody": html_body,
-        "TextBody": text_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json",
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload,
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=to_email,
+        subject="Your Archian AI subscription has ended",
+        text=text_body,
+        html=html_body,
+    )
 
 
 async def send_contact_form_email(form_type: str, form_data: dict):
@@ -1537,23 +1361,9 @@ This email was sent from the Archian AI website contact form
             "CONTACT_TO_EMAIL or SUPPORT_EMAIL must be set to receive contact form submissions"
         )
 
-    payload = {
-        "From": SMTP_SENDER,
-        "To": contact_to,
-        "Subject": f"New {form_type_display} Submission from {name}",
-        "HtmlBody": html_body,
-        "TextBody": text_body,
-    }
-    headers = {
-        "X-Postmark-Server-Token": POSTMARK_TOKEN,
-        "Content-Type": "application/json"
-    }
-    
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.postmarkapp.com/email",
-            headers=headers,
-            json=payload
-        )
-        if response.status_code != 200:
-            raise Exception(f"Postmark error: {response.text}")
+    await send_email(
+        to=contact_to,
+        subject=f"New {form_type_display} Submission from {name}",
+        text=text_body,
+        html=html_body,
+    )
